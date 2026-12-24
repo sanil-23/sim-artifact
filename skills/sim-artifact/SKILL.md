@@ -68,6 +68,9 @@ is large), engine written for this statement. Keeps `scratchpad.md` (plan / fact
 and frames. Build the rest after the host passes on the answer.
 **Shared kit:** start from `shared/` (camera, lights, animation runner, theme, layout, test helpers; read
 `shared/README.md`) instead of writing those again. The scene, engine, look and wording are always made for the statement.
+**Test the tests before `SUBMIT`:** plant at least 12 mistakes, one at a time and spread over kinds (a formula, a range of the
+random draws, a drawer figure, a sentence, a mark's position, a colour, a line's height, a rounding guard, the motion), and
+add a test for each one that `check.mjs` misses. Report the list.
 Ends with `SUBMIT` + per-criterion evidence, or `blocked {step, reason, alternatives[]}`.
 **Time limit:** 20 minutes for each fix round. The host puts it in the brief with the start time. A builder who reaches it
 stops and hands back `blocked` with what was tried and measured, instead of trying one more variation.
@@ -87,6 +90,8 @@ Early checks do not count as review rounds.
   `check.mjs` with planted mistakes, and the `dist/` copy.
 Each writes its own items (`verdict.numbers.json`, `verdict.page.json`) and the host joins them in `verdict.json`. The page is
 approved only if both approve. They use separate ports and scratch folders. Later rounds need one reviewer.
+If one finishes first, the builder may start on its items in a copy, and replaces the page only when the other is done.
+Run `check.mjs` alone when it has a timing test: other work on the machine makes that test fail.
 
 Reviewers get the spec, plan, files and test output only. Between them they re-run everything and open the page in a browser
 (no console errors, controls work, a run completes, falsify works). **Cross-checks against totum**: evaluate the

@@ -1,6 +1,7 @@
 # Motion: things that fall, collide, topple or spill
 Read this only when the scene has such motion. Smooth motion that follows from a formula (a bend, a swing, an orbit,
-a trajectory) is computed live from that formula and needs none of it.
+a trajectory, a rigid fall about a hinge) is computed live from that formula and needs no offline simulation. The
+conditions for the whole motion below still apply to it.
 
 ## Simulate it in advance, from the first build
 - Run a rigid-body simulation offline: a small seeded script with a fixed time step, kept beside the page. Store the
@@ -27,6 +28,10 @@ controls, in small time steps:
   from the sides do not count as support, and no group of pieces is left standing over an empty gap.
 - The key moment (the break, the topple) is readable from the default camera.
 - Reaching the event by any control, at any setting, causes no visible stall.
+- The motion reaches its end state from every start: run it from many settings, not only the page's own start. A time that
+  lands just under the total in floating point can leave it "still falling" for good, so set the end state explicitly
+  when the time is up.
+- The drawn pieces pass too, not only the calculated centre line: torn ends, splinters and stumps.
 
 Plant faults to prove the tests work: one piece hovering, everything lifted in mid-motion, a slowed start.
 
