@@ -48,7 +48,7 @@ The planner **studies totum for this statement** before planning. It must:
      stated claim, with the law's range shaded.
    - **cannot simulate faithfully** (needs unbounded quantifiers, exact arithmetic, unknown dynamics): say so and
      build the closest honest thing (explainer + sampled sanity checks), labelled as such.
-4. Work out the scale (see 'Scale: cover the whole range' below): failure modes, the loads/sizes where each
+4. Work out the scale (see `references/truthful-and-scale.md`): failure modes, the loads/sizes where each
    happens versus the claim's limit, `what_happens_at_the_limit`, `not_modelled_beyond` and `outside_assumptions`
    (each with a source) before choosing control ranges.
 5. Write `spec.json`: `{id, title, claim_plain, variables:[{name,unit,range,source}], constraints, claim, laws:[{name,formula,range}], kind, method, caveats(doesNotProve), cannot_show:[...]}`.
@@ -80,127 +80,18 @@ Only after approval. Call the claude-artifacts `guide` (`pages`) first. Page rul
 then `<meta name="claude:search" content="2-4 plain sentences, <600 chars">`; no network at run time other than
 own files; no alert/confirm/download; plain unminified code; responsive and keyboard-accessible; seeded RNG.
 Publish with `publish_files` (`index.html` + `data.json`), title and icon, right after the reviewer approves. It
-starts private; the skill cannot change sharing. Answer in one sentence plus the link, and say what was and was not verified.
+starts private; the skill cannot change sharing. Then build the self-hosted folder and do the optional upload as in
+`references/deliver.md`. Answer in one sentence plus the links, and say what was and was not verified.
 
-## 5b. Deliver as a self-hosted page (same HTML, for the user's own site / S3)
-The page is one static `index.html`, so it can also live on the user's website. After approval, additionally build
-`dist/<problem-id>/`:
-- `index.html`: the approved page, unchanged except the Three.js `<script src>` points to `./three.min.js`
-  (the artifact version uses cdnjs because artifacts may load only that CDN; a site should not depend on a CDN).
-- `three.min.js`: the pinned r128 build downloaded once, with its MIT licence header kept; record its sha256.
-- `embed.html`-style snippet in `README.txt`: an `<iframe src=".../index.html" loading="lazy" title="..."
-  style="width:100%;aspect-ratio:16/10;border:0">`, plus the plain link.
-- Self-hosting notes in `README.txt`: serve over https; `Content-Type: text/html; charset=utf-8` and
-  `application/javascript`; `Cache-Control` short for html, long for three.min.js; if the site sends a CSP, it must
-  allow `'self'` scripts and inline scripts (or move the inline script to `app.js`); the iframe needs no
-  `allow-same-origin` sandbox tokens beyond `allow-scripts`.
-- Remove the `claude:search` meta only if the site does not want it (harmless otherwise). Never add analytics,
-  fonts or other network calls; the page must still work offline once loaded.
-- `check.mjs` also runs against `dist/` (no `cdnjs` string left, script path resolves, file sizes listed).
-Upload is configured once, not asked per run: if `SIM_ARTIFACT_S3_DEST` (e.g. `s3://bucket/prefix/`) is set in the
-environment, run `aws s3 sync dist/<problem-id>/ $SIM_ARTIFACT_S3_DEST<problem-id>/` after the reviewer approves and
-report the resulting URL. If it is not set, skip the upload and print the exact command and the iframe snippet.
-Never change bucket policies, ACLs or CloudFront settings; the destination must already be set up to serve it.
+## Reference files (read the ones for your role; paths are relative to this skill folder)
+| File | What it holds | Planner | Builder | Reviewer |
+|---|---|---|---|---|
+| `references/truthful-and-scale.md` | show only what the claim supports; scale, zones, sourced failure figures | read | read | check |
+| `references/look-3d.md` | game-like design rule and the Three.js scene rules | skim | read | check |
+| `references/state-and-wording.md` | stale-state, contrast and plain-wording rules | skim | read | check |
+| `references/deliver.md` | self-hosted `dist/` folder and optional S3 upload | - | read | check |
 
-## Design rule: a game-like world, not a report
-The artifact is a small playable world for that statement, not a document. One screen, almost no prose:
-- A drawn scene of the real thing (shelf, flask, population, orbit) that moves as the sampled world changes.
-- 2-4 big direct controls (drag the load, pick the material, a "drop 1000 random worlds" button, a
-  "push until it breaks" button that animates to the break point). The claim's limit is a visible line/zone;
-  inside the proved region the scene is calm, outside it is visibly tinted.
-- One result readout (a number or a bar against the limit). Samples show as dots/pile, not tables.
-- Text budget: a one-line claim, a "proved on the site / just a simulation" badge, and ONE collapsed "info"
-  drawer holding Left-out text, not-simulated items and the sampling choices. No section headings, no
-  self-test tables, no spec language on the page (checks live in check.mjs, not in the UI).
-The honest-framing rules below still apply, but are carried by the badge, the info drawer and the visuals.
-
-### Look: a real 3D scene with Three.js (not flat SVG)
-The scene is a lit 3D world, built with Three.js. Flat SVG diagrams are not acceptable as the main scene
-(the first bookshelf looked bad for exactly that reason). Rules:
-- Load Three.js from cdnjs only (allowed by the artifact CSP): the classic UMD build, pinned, e.g.
-  `https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js`. Check the URL returns 200 before using it.
-  No other external script, no ES-module imports, no `eval`. Write own simple drag-to-orbit + wheel/pinch zoom
-  (no OrbitControls dependency).
-- Make it good-looking, not a debug view: soft sky/gradient backdrop and a floor with a faint grid or contact
-  shadow; hemisphere + directional light with shadow maps; `MeshStandardMaterial` with believable colours and
-  roughness (wood, steel, bone-white, carbon-black weave via a small canvas texture); rounded/bevelled shapes
-  (`RoundedBox`-style via `ExtrudeGeometry`/capsules), real thickness, no black outlines; subtle depth-of-field
-  feel by fog; gentle idle camera drift (off under `prefers-reduced-motion`); pleasant easing, springs and small
-  particle bursts for "it broke"/"rule held" moments; `antialias`, `devicePixelRatio` capped at 2, tone mapping.
-- The deformation is real geometry: bend the plank/ruler/trunk mesh by the computed sag/buckle (vertex
-  displacement), never a drawn curve. Scale exaggeration is stated once, in the info drawer.
-- HUD stays light: big readout and the 3 buttons as soft glass-style panels over the canvas; one collapsed info.
-  Text budget rules above still apply; HUD text is HTML (crisp), not drawn into the canvas.
-- Structure for testing: the engine stays a pure script (no THREE) and is unit-tested in node. A pure
-  `sceneParams(state)` function returns the numbers the scene is built from (positions, bend, counts, colours);
-  `check.mjs` tests that. Three.js meshes are built only from `sceneParams`, so nothing visual is untested logic.
-- If WebGL is unavailable, show one plain sentence and keep the HUD and readout working (readout does not depend
-  on WebGL). Dispose geometries/materials on rebuild; pause rendering when the tab is hidden; render on demand
-  when nothing moves.
-- Reviewers judge the look from real screenshots (375 and 1280, light and dark) and fail a scene that looks
-  flat, cluttered, badly lit or has clipped/overlapping labels; they also check the frame rate is smooth and the
-  canvas resizes with the window.
-
-### Truthful outcomes: show only what the statement and its laws support
-The dramatic moment must be the claim's own event, not an invented consequence.
-- The planner states in `spec.json` `what_happens_at_the_limit`: the exact thing that is true when the claim stops
-  holding (e.g. "the sag reaches 2.5 mm", NOT "the shelf breaks"), and `not_modelled_beyond`: what the
-  statement says nothing about (breaking, collapse, books falling, injury).
-- Buttons, status text, particles, cracks, shakes and sounds must match `what_happens_at_the_limit`. A shelf that
-  sags 2.5 mm has not broken: never word it, draw it or animate it as breaking/falling/cracking. Use "Add books
-  until it passes the limit", a limit-crossed highlight, and a plain line "beyond this the proof says nothing".
-- A consequence the statement does not give (failure load, collapse) is never drawn as if the proof said it.
-  It belongs to the **beyond-the-proof zone** below.
-
-### Scale: cover the whole range the real thing can reach (beyond-the-proof zone)
-A sim that stops at the claim's limit shows nothing of the world around it. The planner must work out the scale:
-1. List the system's failure modes and when each happens (bending stress vs material strength, buckling, yield,
-   overturning, burst...). Compute, in exact fractions, the load/size at which each occurs, using only
-   (a) the statement's numbers, (b) totum laws at the pinned version with their valid ranges, (c) a named,
-   sourced outside figure (handbook/paper with citation) recorded in `spec.json` as `outside_assumptions`.
-   Say how far that is from the claim's limit (e.g. "the claim stops at 37 kg; this plank snaps at about N kg").
-2. Controls cover that scale (slider/zoom/log scale), in three visibly separate zones: **proved zone** (the claim
-   holds, calm tint, proved badge), **past the claim** (the claim no longer holds but the model still applies:
-   sag grows, amber), **beyond the proof** (uses outside assumptions: the full consequence). Zone names are in the
-   statement's words ("proved", "past the limit", "beyond the proof").
-3. In the beyond-the-proof zone, simulate the consequence for real in 3D: a plank snaps along its break line
-   (split mesh with two bending halves), books tumble with a small rigid-body integrator (gravity, floor bounce,
-   friction, seeded), the trunk topples, the ruler kinks. The 3D scene uses the same `sceneParams`.
-4. Labelling: the proved badge turns into "beyond the proof: uses <named outside number>" in that zone and the
-   info drawer cites the source and says what the number is. Never present this zone as proved or as the site's
-   result. If no honest source exists, say "not modelled" instead of animating it.
-5. `check.mjs` tests the failure load against the exact-fraction derivation and that the proved badge text
-   changes by zone; reviewers verify the source figure and the arithmetic independently.
-- Where the claim IS the event (a trunk buckling and falling, a ruler bowing at its Euler load), animate it fully.
-- Reviewer check: for every animation/label ask "which line of the statement or totum law says this happens?";
-  fail any that is invented.
-
-### State rules (bugs found in every first build; builders must pass them, reviewers must test them)
-- Any control change (slider, picker, toggle) cancels the running animation/job AND clears the status line,
-  result sentence, counter and strip highlight, so no old message sits beside a changed readout. `check.mjs`
-  must move a control after and DURING each button run (the DOM stub needs a mode that interrupts runs).
-- A verdict sentence is only shown for the state it was computed from; "the rule held/failed" is never tied to
-  something merely happening in the scene (a trunk falling, a shelf bending).
-- The statement's own ranges are listed in one plain drawer sentence, matching `source.json`.
-- Every text/background pair is >= 4.5:1 in light and dark; strip/axis labels never overlap the limit line or dots
-  (the geometry check covers strip labels too); redraw canvases on a theme change.
-
-### Wording rule: speak the statement's own language
-Every label, button, readout and message must use the things the statement is about, so a first-time visitor
-needs no explanation. The planner lists these words in `spec.json` as `ui_words` (the nouns of the real thing:
-"shelf", "books", "sag", "limit"; and for each sampled case what to call it); the builder uses only those, and
-the reviewer fails the page if a label confuses.
-- Name a sampled case by its real-world thing: "Try 1000 random shelves", never "Drop 1000 random worlds" or
-  "Monte Carlo draws", "parameter vectors", "corner search", "violations", "margin", "region", "strain gate".
-- Say what the button does in the statement's terms: "Add books until it breaks", "Make the rule stricter (2.00 mm)
-  and hunt for a shelf that fails". Readouts carry units and the thing measured ("sag 0.97 mm of 2.5 mm allowed").
-- Plain words for verdicts: "held" / "failed" / "past the limit", not "satisfied" / "counterexample".
-- Math/totum jargon belongs only in the info drawer, and is explained there in one plain sentence.
-- Proved vs sampled badges are phrased for the thing: "Proved on the site for every shelf in these ranges" /
-  "This page only tries some shelves".
-- Typos and mixed terms count as bugs: one name per thing across scene, buttons, readout and info drawer.
-- Reviewer check: read every visible string cold, as someone who has never seen the statement; list any word
-  that is not in the statement's own domain or `ui_words`, and fail the page until each is reworded.
+The host puts the exact file paths in every subagent brief. A subagent that does not read its files has not started.
 
 ## Honest framing (must be visible in the page)
 - "Proved on the site" (state from the API) is separate from "sampled here". N worlds with 0 violations is
