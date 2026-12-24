@@ -15,7 +15,7 @@ needs no explanation. The planner lists these words in `spec.json` as `ui_words`
 the reviewer fails the page if a label confuses.
 - Name a sampled case by its real-world thing: "Try 1000 random shelves", never "Drop 1000 random worlds" or
   "Monte Carlo draws", "parameter vectors", "corner search", "violations", "margin", "region", "strain gate".
-- Say what the button does in the statement's terms: "Add books until it breaks", "Make the rule stricter (2.00 mm)
+- Say what the button does in the statement's terms: "Add books until it passes the limit", "Make the rule stricter (2.00 mm)
   and hunt for a shelf that fails". Readouts carry units and the thing measured ("sag 0.97 mm of 2.5 mm allowed").
 - Plain words for verdicts: "held" / "failed" / "past the limit", not "satisfied" / "counterexample".
 - Math/totum jargon belongs only in the info drawer, and is explained there in one plain sentence.

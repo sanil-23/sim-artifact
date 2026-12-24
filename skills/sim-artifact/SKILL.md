@@ -56,21 +56,42 @@ The planner **studies totum for this statement** before planning. It must:
    *can fail*: a falsified variant of the claim must be caught.
 7. If things fall, collide, topple or spill, plan the motion as `references/motion.md` says: simulated in advance from
    the first build, with conditions for the whole motion and no exact final layout.
+8. Name the **hard part** in `plan.json` as `hard_part`: the one thing most likely to fail review (a fall, an unstable
+   integrator, a scene nobody would recognise), and what an early check must show. Write `none` with a reason if every
+   part is routine. It is step 1 of the plan.
 The planner writes no product code.
 
 ## 2. Builder (Agent, `model: sonnet`)
 Builds the workspace from `spec.json` + `plan.json` as a single `index.html` (plus `data.json` only if data
 is large), engine written for this statement. Keeps `scratchpad.md` (plan / facts / blockers / next).
+**Hard part first:** build only `hard_part`, rough everywhere else, and hand it back as `EARLY CHECK` with its measurements
+and frames. Build the rest after the host passes on the answer.
+**Shared kit:** start from `shared/` (camera, lights, animation runner, theme, layout, test helpers; read
+`shared/README.md`) instead of writing those again. The scene, engine, look and wording are always made for the statement.
 Ends with `SUBMIT` + per-criterion evidence, or `blocked {step, reason, alternatives[]}`.
 **Time limit:** 20 minutes for each fix round. The host puts it in the brief with the start time. A builder who reaches it
 stops and hands back `blocked` with what was tried and measured, instead of trying one more variation.
 Evaluation in the page is plain JS closures built from the parsed `given:/so:` blocks: no `eval`, no `new Function`.
 
 ## 3. Reviewer (Agent, `model: opus`, fresh context)
-Gets spec, plan, files, test output only. Re-runs everything; opens the page in the built-in browser
+**Early check** (one reviewer, about 5 minutes, only if there is a `hard_part`): sees that part alone, measures it and looks
+at it. It answers `go on` or `change the approach`, with the reason. A second `change the approach` goes to the advisor.
+Early checks do not count as review rounds.
+
+**The first full review runs as two reviewers side by side:**
+- **Numbers reviewer**, started together with the builder, since it needs only the statement and the spec. It derives the
+  worst case, the limits and every threshold itself, runs the totum cross-check, opens the outside sources, and writes
+  `numbers.json` with the expected values. A mistake in the spec goes to the host at once, so that the builder does not
+  build on it. When the page is ready it compares the page with `numbers.json`.
+- **Page reviewer**, started when the page is ready: look, controls, interruptions, wording, small screens, themes,
+  `check.mjs` with planted mistakes, and the `dist/` copy.
+Each writes its own items (`verdict.numbers.json`, `verdict.page.json`) and the host joins them in `verdict.json`. The page is
+approved only if both approve. They use separate ports and scratch folders. Later rounds need one reviewer.
+
+Reviewers get the spec, plan, files and test output only. Between them they re-run everything and open the page in a browser
 (no console errors, controls work, a run completes, falsify works). **Cross-checks against totum**: evaluate the
 claim at several sampled worlds independently (pure Python Fractions from the statement, or the pinned
-totum evaluator if usable) and confirm the page agrees. Writes `verdict.json`
+totum evaluator if usable) and confirm the page agrees. Verdict format:
 `{"verdict":"approved"|"changes","items":[{"criterion","result","evidence"}]}`.
 
 ## 4. Loop rules
@@ -102,6 +123,8 @@ starts private; the skill cannot change sharing. Then build the self-hosted fold
 | `references/state-and-wording.md` | stale-state, contrast and plain-wording rules | skim | read | check |
 | `references/motion.md` | only if things fall, collide, topple or spill: simulate in advance, whole-motion conditions | read | read | check |
 | `references/deliver.md` | self-hosted `dist/` folder and optional S3 upload | - | read | check |
+
+`shared/` holds the kit for the builder. The page reviewer reads `shared/README.md`.
 
 The host puts the exact file paths in every subagent brief. A subagent that does not read its files has not started.
 

@@ -15,7 +15,7 @@ The scene is a lit 3D world, built with Three.js. Flat SVG diagrams are not acce
 (the first bookshelf looked bad for exactly that reason). Rules:
 - Load Three.js from cdnjs only (allowed by the artifact CSP): the classic UMD build, pinned, e.g.
   `https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js`. Check the URL returns 200 before using it.
-  No other external script, no ES-module imports, no `eval`. Write own simple drag-to-orbit + wheel/pinch zoom
+  No other external script, no ES-module imports, no `eval`. Drag-to-orbit and zoom come from `shared/kit.js`
   (no OrbitControls dependency).
 - Make it good-looking, not a debug view: soft sky/gradient backdrop and a floor with a faint grid or contact
   shadow; hemisphere + directional light with shadow maps; `MeshStandardMaterial` with believable colours and

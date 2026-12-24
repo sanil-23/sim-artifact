@@ -8,6 +8,8 @@ a trajectory) is computed live from that formula and needs none of it.
 - **Do not choose the resting places first and then invent motion to reach them.** Start from the real starting
   positions, let gravity and contacts act, and accept where things end up. The planner therefore specifies the start,
   the forces and the conditions below, never an exact final layout.
+- Before simulating, check by arithmetic that what should fall fits through the opening it falls through, including
+  broken parts that hang into it. If it does not fit, it jams, and no friction or seed setting fixes that: change the scene.
 - Do not compute paths in a slider or button handler: the page freezes.
 - If a control changes the start, store a few runs, play the nearest one, and fade out the small starting difference
   early in the motion.
@@ -21,7 +23,8 @@ controls, in small time steps:
 - Nothing hangs: a piece that touches nothing accelerates downwards at about g.
 - What is released to fall does not rise first, and the average height goes down from the first moment.
 - Nothing visibly passes through another piece, a wall or the floor.
-- At rest every piece is supported down to the floor, and nothing moves.
+- At rest nothing moves, and every piece is held up from below, down to the floor. Contacts that only squeeze a piece
+  from the sides do not count as support, and no group of pieces is left standing over an empty gap.
 - The key moment (the break, the topple) is readable from the default camera.
 - Reaching the event by any control, at any setting, causes no visible stall.
 
