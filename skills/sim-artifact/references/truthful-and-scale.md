@@ -21,8 +21,8 @@ A sim that stops at the claim's limit shows nothing of the world around it. The 
    sag grows, amber), **beyond the proof** (uses outside assumptions: the full consequence). Zone names are in the
    statement's words ("proved", "past the limit", "beyond the proof").
 3. In the beyond-the-proof zone, simulate the consequence for real in 3D: a plank snaps along its break line
-   (split mesh with two bending halves), books tumble with a small rigid-body integrator (gravity, floor bounce,
-   friction, seeded), the trunk topples, the ruler kinks. The 3D scene uses the same `sceneParams`.
+   (split mesh with two bending halves), books tumble, the trunk topples, the ruler kinks. Falling and colliding pieces
+   follow `motion.md`. The 3D scene uses the same `sceneParams`.
 4. Labelling: the proved badge turns into "beyond the proof: uses <named outside number>" in that zone and the
    info drawer cites the source and says what the number is. Never present this zone as proved or as the site's
    result. If no honest source exists, say "not modelled" instead of animating it.

@@ -1,0 +1,34 @@
+# Motion: things that fall, collide, topple or spill
+Read this only when the scene has such motion. Smooth motion that follows from a formula (a bend, a swing, an orbit,
+a trajectory) is computed live from that formula and needs none of it.
+
+## Simulate it in advance, from the first build
+- Run a rigid-body simulation offline: a small seeded script with a fixed time step, kept beside the page. Store the
+  motion it gives in the page and play it back.
+- **Do not choose the resting places first and then invent motion to reach them.** Start from the real starting
+  positions, let gravity and contacts act, and accept where things end up. The planner therefore specifies the start,
+  the forces and the conditions below, never an exact final layout.
+- Do not compute paths in a slider or button handler: the page freezes.
+- If a control changes the start, store a few runs, play the nearest one, and fade out the small starting difference
+  early in the motion.
+- A drawn exaggeration (a bend shown larger than life) must be released without lifting what rests on it.
+- Keep the script able to recreate the stored data exactly, and test that it does.
+
+## Conditions, over the whole motion and not only at the end
+The planner sets a limit for each one that fits the size of the scene. `check.mjs` tests them at every setting of the
+controls, in small time steps:
+- Nothing jumps between frames, including the first frame after the still scene.
+- Nothing hangs: a piece that touches nothing accelerates downwards at about g.
+- What is released to fall does not rise first, and the average height goes down from the first moment.
+- Nothing visibly passes through another piece, a wall or the floor.
+- At rest every piece is supported down to the floor, and nothing moves.
+- The key moment (the break, the topple) is readable from the default camera.
+- Reaching the event by any control, at any setting, causes no visible stall.
+
+Plant faults to prove the tests work: one piece hovering, everything lifted in mid-motion, a slowed start.
+
+## Review and wording
+- The reviewer measures the motion with their own code and also looks at frames close together in time, from the
+  default camera, from start to rest. Passing numbers do not make it look right.
+- The info drawer says that the motion is for show, not a prediction, and names what was chosen instead of sourced
+  (masses, friction, any added push).

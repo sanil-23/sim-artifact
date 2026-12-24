@@ -54,12 +54,16 @@ The planner **studies totum for this statement** before planning. It must:
 5. Write `spec.json`: `{id, title, claim_plain, variables:[{name,unit,range,source}], constraints, claim, laws:[{name,formula,range}], kind, method, caveats(doesNotProve), cannot_show:[...]}`.
 6. Write `plan.json` (steps with checkable `accept` criteria). 3 to 4 steps. Includes a self-test that the sim
    *can fail*: a falsified variant of the claim must be caught.
+7. If things fall, collide, topple or spill, plan the motion as `references/motion.md` says: simulated in advance from
+   the first build, with conditions for the whole motion and no exact final layout.
 The planner writes no product code.
 
 ## 2. Builder (Agent, `model: sonnet`)
 Builds the workspace from `spec.json` + `plan.json` as a single `index.html` (plus `data.json` only if data
 is large), engine written for this statement. Keeps `scratchpad.md` (plan / facts / blockers / next).
 Ends with `SUBMIT` + per-criterion evidence, or `blocked {step, reason, alternatives[]}`.
+**Time limit:** 20 minutes for each fix round. The host puts it in the brief with the start time. A builder who reaches it
+stops and hands back `blocked` with what was tried and measured, instead of trying one more variation.
 Evaluation in the page is plain JS closures built from the parsed `given:/so:` blocks: no `eval`, no `new Function`.
 
 ## 3. Reviewer (Agent, `model: opus`, fresh context)
@@ -71,9 +75,16 @@ totum evaluator if usable) and confirm the page agrees. Writes `verdict.json`
 
 ## 4. Loop rules
 `changes` go back to the same builder (SendMessage), max **3 rounds**, then report "partially done".
-Blocked, or the same criterion failing twice: call the **advisor** (Agent, `model: opus`) with spec, scratchpad
-and failures; it writes `advice.md` with one concrete unblock and does not write the fix. Re-plan (version +1)
-when scope changes. Never present a subagent's claim as verified until the reviewer re-ran it.
+- **Before every fix round**, the host compares the failed criteria with the earlier verdicts. A criterion that failed
+  before goes to the advisor first, even if the fault looks different this time. So does a fix that hit the time limit.
+- **Advisor** (Agent, `model: opus`): gets the spec, scratchpad, page and failures, and may question the plan itself.
+  It proves one concrete approach with a measured prototype, writes `advice.md`, and does not change the page. The
+  host saves the prototype in the run folder and the builder ports it.
+- **Later reviews are shorter:** a fresh reviewer gets the earlier verdicts and a copy of the page as last reviewed. It
+  rechecks what failed and what the changes touch, and gives the rest a quick smoke check.
+- Re-plan (version +1) when scope changes, and record in `spec.json` what changed and why.
+- Log the start and end of each phase in `timing.log`, and report the times at the end.
+- Never present a subagent's claim as verified until the reviewer re-ran it.
 
 ## 5. Publish
 Only after approval. Call the claude-artifacts `guide` (`pages`) first. Page rules: `<!DOCTYPE html>`, `<title>`,
@@ -89,6 +100,7 @@ starts private; the skill cannot change sharing. Then build the self-hosted fold
 | `references/truthful-and-scale.md` | show only what the claim supports; scale, zones, sourced failure figures | read | read | check |
 | `references/look-3d.md` | game-like design rule and the Three.js scene rules | skim | read | check |
 | `references/state-and-wording.md` | stale-state, contrast and plain-wording rules | skim | read | check |
+| `references/motion.md` | only if things fall, collide, topple or spill: simulate in advance, whole-motion conditions | read | read | check |
 | `references/deliver.md` | self-hosted `dist/` folder and optional S3 upload | - | read | check |
 
 The host puts the exact file paths in every subagent brief. A subagent that does not read its files has not started.
