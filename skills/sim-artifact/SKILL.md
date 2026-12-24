@@ -15,6 +15,10 @@ scratchpad; the reviewer has a fresh context, re-runs everything and writes a ve
 the advisor unblocks. The builder writes one HTML artifact; the reviewer opens the page in a browser. Model roles:
 Opus (planner, reviewer, advisor) and Sonnet (builder).
 
+**Autonomous run:** the skill never stops to ask the user a question or wait for a go-ahead. It decides, runs the
+whole loop and reports at the end. The only gate is the reviewer's verdict (up to 3 rounds, then the advisor, then a
+"partially done" report that says what failed). Pick sensible defaults and record them in `spec.json`.
+
 The main session is the **host**. It fetches, runs the loop, owns the run folder and the final answer.
 Subagents do the thinking and building. Work dir: `runs/<problem-id>/` in your project (`spec.json`,
 `plan.json`, `scratchpad.md`, `verdict.json`, `advice.md`, `index.html`, `data.json` if any).
@@ -75,8 +79,8 @@ when scope changes. Never present a subagent's claim as verified until the revie
 Only after approval. Call the claude-artifacts `guide` (`pages`) first. Page rules: `<!DOCTYPE html>`, `<title>`,
 then `<meta name="claude:search" content="2-4 plain sentences, <600 chars">`; no network at run time other than
 own files; no alert/confirm/download; plain unminified code; responsive and keyboard-accessible; seeded RNG.
-Publish with `publish_files` (`index.html` + `data.json`), title and icon. It starts private; sharing is the
-user's call. Answer in one sentence plus the link, and say what was and was not verified.
+Publish with `publish_files` (`index.html` + `data.json`), title and icon, right after the reviewer approves. It
+starts private; the skill cannot change sharing. Answer in one sentence plus the link, and say what was and was not verified.
 
 ## 5b. Deliver as a self-hosted page (same HTML, for the user's own site / S3)
 The page is one static `index.html`, so it can also live on the user's website. After approval, additionally build
@@ -93,8 +97,10 @@ The page is one static `index.html`, so it can also live on the user's website. 
 - Remove the `claude:search` meta only if the site does not want it (harmless otherwise). Never add analytics,
   fonts or other network calls; the page must still work offline once loaded.
 - `check.mjs` also runs against `dist/` (no `cdnjs` string left, script path resolves, file sizes listed).
-Uploading to S3/CloudFront is the user's call: give the exact `aws s3 sync` command and the iframe snippet, and do
-not upload, change bucket policy or make anything public without being asked, naming the bucket and path.
+Upload is configured once, not asked per run: if `SIM_ARTIFACT_S3_DEST` (e.g. `s3://bucket/prefix/`) is set in the
+environment, run `aws s3 sync dist/<problem-id>/ $SIM_ARTIFACT_S3_DEST<problem-id>/` after the reviewer approves and
+report the resulting URL. If it is not set, skip the upload and print the exact command and the iframe snippet.
+Never change bucket policies, ACLs or CloudFront settings; the destination must already be set up to serve it.
 
 ## Design rule: a game-like world, not a report
 The artifact is a small playable world for that statement, not a document. One screen, almost no prose:
